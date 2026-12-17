@@ -662,3 +662,324 @@ while jalan:
             teks_total = f"{int(round(biaya_total)):,}".replace(",", ".")
             riwayat.append([len(riwayat) + 1, "Jadwal perjalanan", f"{total_km} km, {hari} hari, total Rp {teks_total}"])
 
+elif pilih == 10:
+        print()
+        print("  OPTIMASI RUTE MULTI-STOP")
+        print("  Membandingkan tiga cara menyusun rute: urutan input, kota terdekat berikutnya,")
+        print("  dan mencoba seluruh kemungkinan urutan (hasil terbaik pasti).")
+        for i in range(n):
+            print(f"   {i + 1}. {kota[i]}")
+
+        batal = False
+        asal = -1
+        while asal == -1 and not batal:
+            teks = input("  Kota asal (nomor, 0 = batal): ").strip()
+            if teks == "0":
+                batal = True
+            elif teks.isdecimal() and int(teks) >= 1 and int(teks) <= n:
+                asal = int(teks) - 1
+            else:
+                print(f"  ! Pilih nomor 1 sampai {n}.")
+
+        stops = []
+        while len(stops) == 0 and not batal:
+            mentah = input("  Kota yang dikunjungi (nomor dipisah spasi, 0 = batal): ").strip()
+            if mentah == "0":
+                batal = True
+            else:
+                bagian = mentah.replace(",", " ").split()
+                pesan = ""
+                if len(bagian) < 1:
+                    pesan = "Isi minimal satu kota tujuan."
+                elif len(bagian) > 8:
+                    pesan = "Maksimal 8 kota tujuan."
+                for b in bagian:
+                    if pesan == "":
+                        if not b.isdecimal():
+                            pesan = f"'{b}' bukan angka."
+                        elif int(b) < 1 or int(b) > n:
+                            pesan = f"Nomor {b} di luar daftar (1 sampai {n})."
+                        elif int(b) - 1 == asal:
+                            pesan = "Kota asal tidak perlu dimasukkan lagi."
+                if pesan == "":
+                    for i in range(len(bagian)):
+                        for j in range(i + 1, len(bagian)):
+                            if int(bagian[i]) == int(bagian[j]):
+                                pesan = "Ada kota yang dimasukkan dua kali."
+                if pesan == "":
+                    for b in bagian:
+                        stops.append(int(b) - 1)
+                else:
+                    print("  ! " + pesan)
+
+        kembali = False
+        if not batal:
+            while True:
+                jwb = input("  Kembali ke kota asal di akhir perjalanan? (y/n): ").strip().lower()
+                if jwb == "y":
+                    kembali = True
+                    break
+                if jwb == "n":
+                    break
+                print("  ! Jawab dengan y atau n.")
+
+        if not batal:
+            m = len(stops)
+
+            seq_input = [asal]
+            for s in stops:
+                seq_input.append(s)
+            if kembali:
+                seq_input.append(asal)
+
+            dikunjungi = []
+            for k in range(m):
+                dikunjungi.append(False)
+            seq_nn = [asal]
+            sekarang = asal
+            for langkah in range(m):
+                terdekat = -1
+                for k in range(m):
+                    if not dikunjungi[k]:
+                        if terdekat == -1 or jarak[sekarang][stops[k]] < jarak[sekarang][stops[terdekat]]:
+                            terdekat = k
+                dikunjungi[terdekat] = True
+                sekarang = stops[terdekat]
+                seq_nn.append(sekarang)
+            if kembali:
+                seq_nn.append(asal)
+
+            pos = []
+            for k in range(m):
+                pos.append(k)
+            terbaik = INF
+            terburuk = 0
+            pos_terbaik = []
+            jumlah_uji = 0
+            while True:
+                total = jarak[asal][stops[pos[0]]]
+                for k in range(m - 1):
+                    total += jarak[stops[pos[k]]][stops[pos[k + 1]]]
+                if kembali:
+                    total += jarak[stops[pos[m - 1]]][asal]
+                jumlah_uji += 1
+                if total < terbaik:
+                    terbaik = total
+                    pos_terbaik = []
+                    for k in range(m):
+                        pos_terbaik.append(pos[k])
+                if total > terburuk:
+                    terburuk = total
+                k = m - 2
+                while k >= 0 and pos[k] > pos[k + 1]:
+                    k -= 1
+                if k < 0:
+                    break
+                l = m - 1
+                while pos[l] < pos[k]:
+                    l -= 1
+                sementara = pos[k]
+                pos[k] = pos[l]
+                pos[l] = sementara
+                kiri = k + 1
+                kanan = m - 1
+                while kiri < kanan:
+                    sementara = pos[kiri]
+                    pos[kiri] = pos[kanan]
+                    pos[kanan] = sementara
+                    kiri += 1
+                    kanan -= 1
+            seq_opt = [asal]
+            for k in range(m):
+                seq_opt.append(stops[pos_terbaik[k]])
+            if kembali:
+                seq_opt.append(asal)
+
+            semua_seq = [seq_input, seq_nn, seq_opt]
+            nama_metode = ["Urutan input", "Kota terdekat berikutnya", "Optimum (semua urutan)"]
+            totals = [0, 0, 0]
+            teks_seq = ["", "", ""]
+            for t in range(3):
+                for i in range(len(semua_seq[t])):
+                    if i > 0:
+                        totals[t] += jarak[semua_seq[t][i - 1]][semua_seq[t][i]]
+                        teks_seq[t] += " → "
+                    teks_seq[t] += kota[semua_seq[t][i]]
+
+            print()
+            print(f"  {'Metode':<28}{'Total km':>10}{'Biaya BBM':>18}{'Selisih':>10}")
+            print("  " + "─" * 66)
+            for t in range(3):
+                biaya = totals[t] / konsumsi * harga_bbm
+                selisih = totals[t] - totals[2]
+                teks_biaya = f"Rp {int(round(biaya)):,}".replace(",", ".")
+                print(f"  {t + 1}. {nama_metode[t]:<25}{totals[t]:>10}{teks_biaya:>18}{'+' + str(selisih) if selisih > 0 else '-':>10}")
+                print(f"     {teks_seq[t]}")
+            print("  " + "─" * 66)
+            print(f"  Kombinasi urutan diuji : {jumlah_uji}")
+            print(f"  Urutan terburuk        : {terburuk} km")
+            hemat = totals[0] - totals[2]
+            if hemat > 0:
+                print(f"  Penghematan optimum terhadap urutan input: {hemat} km ({str(round(hemat / totals[0] * 100, 1)).replace('.', ',')}%)")
+            else:
+                print("  Urutan input Anda sudah optimum.")
+            if totals[1] > totals[2]:
+                print(f"  Catatan: 'kota terdekat berikutnya' ternyata {totals[1] - totals[2]} km lebih panjang dari optimum,")
+                print("           artinya cara serakah belum tentu menghasilkan rute terbaik.")
+            else:
+                print("  Catatan: pada data ini 'kota terdekat berikutnya' kebetulan sama dengan optimum.")
+
+            rute_terakhir = []
+            for i in range(len(seq_opt)):
+                rute_terakhir.append(seq_opt[i])
+            print()
+            print("  Rute optimum disimpan untuk menu 9 (jadwal dan biaya).")
+            riwayat.append([len(riwayat) + 1, "Optimasi multi-stop", f"{m} tujuan, optimum {totals[2]} km (input {totals[0]} km)"])
+        else:
+            print("  Dibatalkan.")
+
+    elif pilih == 11:
+        print()
+        print("  JALUR TERPENDEK DAN SIMULASI JALAN TERTUTUP")
+        print("  1. Jalur terpendek antar dua kota (boleh transit)")
+        print("  2. Simulasi satu ruas jalan tertutup")
+        sub = 0
+        while sub == 0:
+            teks = input("  Pilih (0 = batal): ").strip()
+            if teks == "0":
+                sub = -1
+            elif teks == "1" or teks == "2":
+                sub = int(teks)
+            else:
+                print("  ! Pilih 1 atau 2.")
+
+        if sub > 0:
+            for i in range(n):
+                print(f"   {i + 1}. {kota[i]}")
+            batal = False
+            pasangan = [[], []]
+            tanya = ["Ruas yang ditutup (dua nomor kota, contoh 3 5)",
+                     "Perjalanan yang dicek (asal dan tujuan, contoh 1 4)"]
+            mulai = 0
+            if sub == 1:
+                mulai = 1
+            for q in range(mulai, 2):
+                while len(pasangan[q]) == 0 and not batal:
+                    mentah = input(f"  {tanya[q]}, 0 = batal: ").strip()
+                    bag = mentah.replace(",", " ").split()
+                    pesan = ""
+                    if mentah == "0":
+                        batal = True
+                    elif len(bag) != 2:
+                        pesan = "Masukkan tepat dua nomor kota."
+                    elif not bag[0].isdecimal() or not bag[1].isdecimal():
+                        pesan = "Masukan harus berupa angka."
+                    elif int(bag[0]) < 1 or int(bag[0]) > n or int(bag[1]) < 1 or int(bag[1]) > n:
+                        pesan = f"Nomor kota harus 1 sampai {n}."
+                    elif int(bag[0]) == int(bag[1]):
+                        pesan = "Kedua kota harus berbeda."
+                    else:
+                        pasangan[q] = [int(bag[0]) - 1, int(bag[1]) - 1]
+                    if pesan != "":
+                        print("  ! " + pesan)
+
+            if not batal:
+                asal = pasangan[1][0]
+                tujuan = pasangan[1][1]
+                banyak = 1
+                if sub == 2:
+                    banyak = 2
+                    ta = pasangan[0][0]
+                    tb = pasangan[0][1]
+
+                hasil_d = []
+                hasil_nxt = []
+                for sk in range(banyak):
+                    d = []
+                    nxt = []
+                    for i in range(n):
+                        baris_d = []
+                        baris_n = []
+                        for j in range(n):
+                            baris_d.append(jarak[i][j])
+                            baris_n.append(j)
+                        d.append(baris_d)
+                        nxt.append(baris_n)
+                    if sk == 1:
+                        d[ta][tb] = INF
+                        d[tb][ta] = INF
+                    for k in range(n):
+                        for i in range(n):
+                            for j in range(n):
+                                if d[i][k] + d[k][j] < d[i][j]:
+                                    d[i][j] = d[i][k] + d[k][j]
+                                    nxt[i][j] = nxt[i][k]
+                    hasil_d.append(d)
+                    hasil_nxt.append(nxt)
+
+                teks_jalur = []
+                for sk in range(banyak):
+                    if hasil_d[sk][asal][tujuan] >= INF:
+                        teks_jalur.append("tidak ada jalur (jaringan terputus)")
+                    else:
+                        u = asal
+                        teks = kota[asal]
+                        langkah = 0
+                        while u != tujuan and langkah <= n:
+                            u = hasil_nxt[sk][u][tujuan]
+                            teks += " → " + kota[u]
+                            langkah += 1
+                        teks_jalur.append(teks)
+
+                print()
+                langsung = jarak[asal][tujuan]
+                print(f"  Perjalanan {kota[asal]} → {kota[tujuan]}")
+                print("  " + "─" * 60)
+                print(f"  Jarak langsung di matriks : {langsung} km")
+                print(f"  Jalur terpendek normal    : {hasil_d[0][asal][tujuan]} km")
+                print(f"    {teks_jalur[0]}")
+                if hasil_d[0][asal][tujuan] < langsung:
+                    print(f"    (lebih pendek {langsung - hasil_d[0][asal][tujuan]} km daripada jarak langsung di matriks)")
+                if sub == 2:
+                    print()
+                    print(f"  Skenario: ruas {kota[ta]} - {kota[tb]} DITUTUP")
+                    if hasil_d[1][asal][tujuan] >= INF:
+                        print("  Jalur saat ditutup        : tidak ada jalur")
+                    else:
+                        tambah = hasil_d[1][asal][tujuan] - hasil_d[0][asal][tujuan]
+                        print(f"  Jalur saat ditutup        : {hasil_d[1][asal][tujuan]} km")
+                        print(f"    {teks_jalur[1]}")
+                        if tambah == 0:
+                            print("    Tidak ada tambahan jarak, perjalanan ini tidak terdampak.")
+                        else:
+                            persen = tambah / hasil_d[0][asal][tujuan] * 100
+                            tambah_biaya = tambah / konsumsi * harga_bbm
+                            teks_bbm = f"{int(round(tambah_biaya)):,}".replace(",", ".")
+                            print(f"    Tambahan {tambah} km ({str(round(persen, 1)).replace('.', ',')}%), tambahan BBM sekitar Rp {teks_bbm}")
+
+                    print()
+                    print("  Dampak pada seluruh pasangan kota")
+                    print("  " + "─" * 60)
+                    jml_terdampak = 0
+                    total_tambah = 0
+                    for i in range(n):
+                        for j in range(i + 1, n):
+                            if hasil_d[1][i][j] != hasil_d[0][i][j]:
+                                jml_terdampak += 1
+                                if hasil_d[1][i][j] >= INF:
+                                    print(f"  {kota[i]} - {kota[j]}: {hasil_d[0][i][j]} km -> terputus")
+                                else:
+                                    total_tambah += hasil_d[1][i][j] - hasil_d[0][i][j]
+                                    print(f"  {kota[i]} - {kota[j]}: {hasil_d[0][i][j]} km -> {hasil_d[1][i][j]} km (+{hasil_d[1][i][j] - hasil_d[0][i][j]})")
+                    if jml_terdampak == 0:
+                        print("  Tidak ada pasangan kota yang terdampak.")
+                    else:
+                        print(f"  {jml_terdampak} dari {n * (n - 1) // 2} pasangan terdampak, total tambahan {total_tambah} km.")
+                    riwayat.append([len(riwayat) + 1, "Jalan tertutup", f"{kota[ta]} - {kota[tb]} ditutup, {jml_terdampak} pasangan terdampak"])
+                else:
+                    riwayat.append([len(riwayat) + 1, "Jalur terpendek", f"{kota[asal]} → {kota[tujuan]}: {hasil_d[0][asal][tujuan]} km"])
+            else:
+                print("  Dibatalkan.")
+        else:
+            print("  Dibatalkan.")
+
