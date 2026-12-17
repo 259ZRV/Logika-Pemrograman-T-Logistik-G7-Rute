@@ -983,3 +983,334 @@ elif pilih == 10:
         else:
             print("  Dibatalkan.")
 
+    elif pilih == 12:
+        print()
+        print("  PENENTU LOKASI HUB GUDANG")
+        print("  Hub terbaik = kota dengan total jarak ke semua kota lain paling kecil.")
+        print("  Mode berbobot mengalikan jarak dengan permintaan tiap kota (km x ton).")
+        mode = 0
+        while mode == 0:
+            teks = input("  Pilih mode: 1 = tanpa bobot, 2 = berbobot permintaan (0 = batal): ").strip()
+            if teks == "0":
+                mode = -1
+            elif teks == "1" or teks == "2":
+                mode = int(teks)
+            else:
+                print("  ! Pilih 1 atau 2.")
+
+        if mode > 0:
+            total_jarak = []
+            rata = []
+            berbobot = []
+            dekat = []
+            jauh = []
+            for i in range(n):
+                s = 0
+                sb = 0
+                d = -1
+                j2 = -1
+                for j in range(n):
+                    if j != i:
+                        s += jarak[i][j]
+                        sb += jarak[i][j] * permintaan[j]
+                        if d == -1 or jarak[i][j] < jarak[i][d]:
+                            d = j
+                        if j2 == -1 or jarak[i][j] > jarak[i][j2]:
+                            j2 = j
+                total_jarak.append(s)
+                rata.append(s / (n - 1))
+                berbobot.append(sb)
+                dekat.append(d)
+                jauh.append(j2)
+
+            skor = []
+            for i in range(n):
+                if mode == 1:
+                    skor.append(total_jarak[i])
+                else:
+                    skor.append(berbobot[i])
+
+            urut = []
+            for i in range(n):
+                urut.append(i)
+            for i in range(n - 1):
+                terkecil = i
+                for j in range(i + 1, n):
+                    if skor[urut[j]] < skor[urut[terkecil]]:
+                        terkecil = j
+                sementara = urut[i]
+                urut[i] = urut[terkecil]
+                urut[terkecil] = sementara
+
+            skor_maks = skor[urut[n - 1]]
+            print()
+            if mode == 1:
+                print(f"  {'Peringkat':<11}{'Kota':<{lebar_nama + 2}}{'Total km':>10}{'Rata-rata':>11}")
+            else:
+                print(f"  {'Peringkat':<11}{'Kota':<{lebar_nama + 2}}{'Total km x ton':>16}{'Total km':>10}")
+            print("  " + "─" * (lebar_nama + 2 + 11 + 26 + 30))
+            for r in range(n):
+                i = urut[r]
+                panjang = 1
+                if skor_maks > 0:
+                    panjang = int(skor[i] / skor_maks * 30)
+                if panjang < 1:
+                    panjang = 1
+                tanda = ""
+                if r == 0:
+                    tanda = "  ★ HUB"
+                if mode == 1:
+                    print(f"  {r + 1:<11}{kota[i]:<{lebar_nama + 2}}{total_jarak[i]:>10}{str(round(rata[i], 1)).replace('.', ','):>11}  {'█' * panjang}{tanda}")
+                else:
+                    teks_bobot = f"{berbobot[i]:,}".replace(",", ".")
+                    print(f"  {r + 1:<11}{kota[i]:<{lebar_nama + 2}}{teks_bobot:>16}{total_jarak[i]:>10}  {'█' * panjang}{tanda}")
+            print("  " + "─" * (lebar_nama + 2 + 11 + 26 + 30))
+
+            h = urut[0]
+            print()
+            print(f"  ┌─ KARTU HUB: {kota[h]} " + "─" * 30)
+            print(f"  │ Total jarak ke kota lain : {total_jarak[h]} km")
+            print(f"  │ Rata-rata jarak          : {str(round(rata[h], 1)).replace('.', ',')} km")
+            print(f"  │ Kota terdekat            : {kota[dekat[h]]} ({jarak[h][dekat[h]]} km)")
+            print(f"  │ Kota terjauh             : {kota[jauh[h]]} ({jarak[h][jauh[h]]} km)")
+            print(f"  │ Permintaan kota hub      : {permintaan[h]} ton/minggu")
+            print("  └" + "─" * 45)
+
+            menang1 = 0
+            menang2 = 0
+            for i in range(n):
+                if total_jarak[i] < total_jarak[menang1]:
+                    menang1 = i
+                if berbobot[i] < berbobot[menang2]:
+                    menang2 = i
+            if menang1 == menang2:
+                print(f"  Kedua mode sama-sama memilih {kota[menang1]}.")
+            else:
+                print(f"  Tanpa bobot memilih {kota[menang1]}, berbobot memilih {kota[menang2]}: permintaan mengubah keputusan.")
+            if mode == 1:
+                nama_mode = "tanpa bobot"
+            else:
+                nama_mode = "berbobot"
+            riwayat.append([len(riwayat) + 1, "Hub gudang", f"{nama_mode}: hub {kota[h]}"])
+        else:
+            print("  Dibatalkan.")
+
+    elif pilih == 13:
+        print()
+        print("  RENCANA PENGIRIMAN ARMADA DARI HUB")
+        for i in range(n):
+            print(f"   {i + 1}. {kota[i]:<{lebar_nama + 2}}{permintaan[i]:>5} ton")
+        hub = -1
+        while hub == -1:
+            teks = input("  Kota hub / gudang (nomor, 0 = batal): ").strip()
+            if teks == "0":
+                hub = -2
+            elif teks.isdecimal() and int(teks) >= 1 and int(teks) <= n:
+                hub = int(teks) - 1
+            else:
+                print(f"  ! Pilih nomor 1 sampai {n}.")
+        v = -1
+        if hub >= 0:
+            for i in range(len(armada)):
+                print(f"   {i + 1}. {armada[i][0]:<20}{(f'{armada[i][2]:g}').replace('.', ','):>5} ton, {(f'{armada[i][1]:g}').replace('.', ',')} km/liter")
+            while v == -1:
+                teks = input("  Jenis kendaraan (0 = batal): ").strip()
+                if teks == "0":
+                    v = -2
+                elif teks.isdecimal() and int(teks) >= 1 and int(teks) <= len(armada):
+                    v = int(teks) - 1
+                else:
+                    print(f"  ! Pilih nomor 1 sampai {len(armada)}.")
+
+        if v >= 0:
+            kapasitas = armada[v][2]
+            penuh = []        
+            trip = []         
+            muatan = []       
+            for i in range(n):
+                if i != hub and permintaan[i] > 0:
+                    rit = int(permintaan[i] // kapasitas)
+                    sisa = round(permintaan[i] - rit * kapasitas, 2)
+                    if rit > 0:
+                        penuh.append([i, rit])
+                    if sisa > EPS:
+                        trip.append([i])
+                        muatan.append(sisa)
+
+            saving = []       
+            for x in range(len(trip)):
+                for y in range(x + 1, len(trip)):
+                    a = trip[x][0]
+                    b = trip[y][0]
+                    nilai = jarak[hub][a] + jarak[hub][b] - jarak[a][b]
+                    if nilai > 0:
+                        saving.append([nilai, a, b])
+
+            for i in range(len(saving) - 1):
+                for j in range(len(saving) - 1 - i):
+                    if saving[j][0] < saving[j + 1][0]:
+                        sementara = saving[j]
+                        saving[j] = saving[j + 1]
+                        saving[j + 1] = sementara
+
+            for sv in saving:
+                a = sv[1]
+                b = sv[2]
+                ta = -1
+                tb = -1
+                for t in range(len(trip)):
+                    if a in trip[t]:
+                        ta = t
+                    if b in trip[t]:
+                        tb = t
+                if ta != tb and muatan[ta] + muatan[tb] <= kapasitas + EPS:
+                    ujung_a = trip[ta][0] == a or trip[ta][len(trip[ta]) - 1] == a
+                    ujung_b = trip[tb][0] == b or trip[tb][len(trip[tb]) - 1] == b
+                    if ujung_a and ujung_b:
+                        kiri = trip[ta][:]
+                        kanan = trip[tb][:]
+                        if kiri[len(kiri) - 1] != a:
+                            kiri.reverse()
+                        if kanan[0] != b:
+                            kanan.reverse()
+                        trip[ta] = kiri + kanan
+                        muatan[ta] = round(muatan[ta] + muatan[tb], 2)
+                        trip.pop(tb)
+                        muatan.pop(tb)
+
+            total_km = 0
+            total_rit = 0
+            print()
+            print(f"  Hub: {kota[hub]}   Kendaraan: {armada[v][0]} ({str(kapasitas).replace('.', ',')} ton)")
+            print("  " + "─" * 70)
+            for p in penuh:
+                i = p[0]
+                km = 2 * jarak[hub][i] * p[1]
+                total_km += km
+                total_rit += p[1]
+                print(f"  Muatan penuh : {kota[hub]} ⇄ {kota[i]}, {p[1]} rit x {str(kapasitas).replace('.', ',')} ton = {km} km")
+            for t in range(len(trip)):
+                km = 0
+                posisi = hub
+                teks = kota[hub]
+                for c in trip[t]:
+                    km += jarak[posisi][c]
+                    teks += " → " + kota[c]
+                    posisi = c
+                km += jarak[posisi][hub]
+                teks += " → " + kota[hub]
+                total_km += km
+                total_rit += 1
+                persen = int(round(muatan[t] / kapasitas * 100))
+                print(f"  Trip gabungan {t + 1}: {teks}")
+                print(f"                 muatan {str(muatan[t]).replace('.', ',')} ton ({persen}%), {km} km")
+            print("  " + "─" * 70)
+            if total_rit == 0:
+                print("  Tidak ada permintaan di luar kota hub.")
+            else:
+                biaya = total_km / armada[v][1] * harga_bbm
+                print(f"  Total rit      : {total_rit} per minggu")
+                print(f"  Total jarak    : {total_km} km (pulang-pergi)")
+                print(f"  Total biaya BBM: Rp {int(round(biaya)):,}".replace(",", "."))
+                print("  Catatan: rit bisa dibagi ke beberapa unit truk atau hari.")
+                riwayat.append([len(riwayat) + 1, "Rencana armada", f"hub {kota[hub]}, {total_rit} rit, {total_km} km"])
+        else:
+            print("  Dibatalkan.")
+
+    elif pilih == 14:
+        dalam_sub = True
+        while dalam_sub:
+            print()
+            print("  PENGATURAN (nilai awal adalah asumsi, sesuaikan dengan kasus Anda)")
+            print("  " + "─" * 62)
+            for i in range(len(param)):
+                if i == 1 or i == 6:
+                    teks_nilai = f"{param[i]:,}".replace(",", ".")
+                else:
+                    teks_nilai = f"{param[i]:g}"
+                print(f"  {i + 1}. {param_nama[i]:<32}{teks_nilai:>10}  {param_satuan[i]}")
+            print(f"  8. Ubah permintaan tiap kota (ton/minggu)")
+            print("  0. Kembali ke menu utama")
+            teks = input("  Pilih (0-8): ").strip()
+            if not teks.isdecimal() or int(teks) > 8:
+                print("  ! Pilih angka 0 sampai 8.")
+            elif int(teks) == 0:
+                dalam_sub = False
+            elif int(teks) <= 7:
+                idx = int(teks) - 1
+                while True:
+                    masuk = input(f"  {param_nama[idx]} baru ({param_satuan[idx]}, antara {param_min[idx]:g} dan {param_maks[idx]:g}, x = batal): ").strip().replace(",", ".")
+                    if masuk.lower() == "x":
+                        print("  Dibatalkan.")
+                        break
+                    if masuk.replace(".", "", 1).isdecimal() and float(masuk) >= param_min[idx] and float(masuk) <= param_maks[idx]:
+                        if idx == 1 or idx == 6:
+                            param[idx] = int(float(masuk))
+                        else:
+                            param[idx] = float(masuk)
+                        konsumsi = param[0]
+                        harga_bbm = param[1]
+                        kecepatan = param[2]
+                        batas_jam = param[3]
+                        interval = param[4]
+                        lama_ist = param[5]
+                        tarif_sopir = param[6]
+                        print(f"  Berhasil: {param_nama[idx]} sekarang {param[idx]:g} {param_satuan[idx]}.")
+                        riwayat.append([len(riwayat) + 1, "Pengaturan", f"{param_nama[idx]} = {param[idx]:g} {param_satuan[idx]}"])
+                        break
+                    print(f"  ! Masukkan angka antara {param_min[idx]:g} dan {param_maks[idx]:g}.")
+            else:
+                baru = []
+                batal = False
+                for i in range(n):
+                    if not batal:
+                        while True:
+                            masuk = input(f"  Permintaan {kota[i]} (sekarang {permintaan[i]}, Enter = tetap, x = batal): ").strip()
+                            if masuk == "":
+                                baru.append(permintaan[i])
+                                break
+                            if masuk.lower() == "x":
+                                batal = True
+                                break
+                            if masuk.isdecimal():
+                                baru.append(int(masuk))
+                                break
+                            print("  ! Masukkan bilangan bulat tidak negatif.")
+                if batal:
+                    print("  Dibatalkan, permintaan tidak berubah.")
+                else:
+                    jumlah = 0
+                    for v in baru:
+                        jumlah += v
+                    if jumlah == 0:
+                        print("  ! Seluruh permintaan nol tidak masuk akal. Perubahan ditolak.")
+                    else:
+                        for i in range(n):
+                            permintaan[i] = baru[i]
+                        print("  Permintaan tiap kota berhasil diperbarui.")
+                        riwayat.append([len(riwayat) + 1, "Pengaturan", "permintaan tiap kota diperbarui"])
+
+    elif pilih == 15:
+        print()
+        print("  RIWAYAT AKTIVITAS")
+        print("  " + "─" * 70)
+        if len(riwayat) == 0:
+            print("  Belum ada aktivitas tercatat.")
+        else:
+            awal = 0
+            if len(riwayat) > 15:
+                awal = len(riwayat) - 15
+                print(f"  (menampilkan 15 aktivitas terakhir dari {len(riwayat)})")
+            for i in range(awal, len(riwayat)):
+                print(f"  {riwayat[i][0]:>3}. {riwayat[i][1]:<20}{riwayat[i][2]}")
+        print("  " + "─" * 70)
+        print()
+        print("  STATISTIK PENGGUNAAN MENU")
+        print("  " + "─" * 70)
+        for i in range(1, 16):
+            if hitung_menu[i] > 0:
+                print(f"  {i:>2}. {menu[i - 1]:<46}{hitung_menu[i]:>3}x  {'█' * hitung_menu[i]}")
+        print("  " + "─" * 70)
+
+    if pilih != 0:
+        input("\n  Tekan Enter untuk kembali ke menu...")
