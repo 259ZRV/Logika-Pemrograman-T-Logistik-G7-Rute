@@ -380,3 +380,285 @@ while jalan:
             print("  jalur transit yang lebih pendek ikut dipertimbangkan.")
         riwayat.append([len(riwayat) + 1, "Audit data", f"{lulus}/5 lulus, {len(anomali)} anomali transit"])
 
+ elif pilih == 6:
+        print()
+        print("  HITUNG TOTAL JARAK SATU RUTE")
+        for i in range(n):
+            print(f"   {i + 1}. {kota[i]}")
+        print("  Ketik urutan kota dengan nomor, dipisah spasi. Contoh: 1 3 4")
+
+        rute = []
+        while True:
+            mentah = input("  Rute (0 = batal): ").strip()
+            if mentah == "0":
+                rute = []
+                break
+            bagian = mentah.replace(",", " ").split()
+            pesan = ""
+            if len(bagian) < 2:
+                pesan = "Rute minimal terdiri dari 2 kota."
+            for b in bagian:
+                if pesan == "":
+                    if not b.isdecimal():
+                        pesan = f"'{b}' bukan angka."
+                    elif int(b) < 1 or int(b) > n:
+                        pesan = f"Nomor {b} di luar daftar (1 sampai {n})."
+            if pesan == "":
+                for i in range(len(bagian) - 1):
+                    if int(bagian[i]) == int(bagian[i + 1]):
+                        pesan = "Dua kota yang berurutan tidak boleh sama."
+            if pesan == "":
+                for b in bagian:
+                    rute.append(int(b) - 1)
+                break
+            print("  ! " + pesan)
+
+        if len(rute) >= 2:
+            total = 0
+            terpanjang = 0
+            for i in range(len(rute) - 1):
+                km = jarak[rute[i]][rute[i + 1]]
+                total += km
+                if km > jarak[rute[terpanjang]][rute[terpanjang + 1]]:
+                    terpanjang = i
+
+            print()
+            print(f"  {'No':<4}{'Dari':<{lebar_nama + 2}}{'Ke':<{lebar_nama + 2}}{'Jarak':>8}{'Kumulatif':>11}   Proporsi")
+            print("  " + "─" * (4 + (lebar_nama + 2) * 2 + 8 + 11 + 3 + 30))
+            kumulatif = 0
+            for i in range(len(rute) - 1):
+                a = rute[i]
+                b = rute[i + 1]
+                km = jarak[a][b]
+                kumulatif += km
+                panjang = int(km / total * 30)
+                if panjang < 1:
+                    panjang = 1
+                print(f"  {i + 1:<4}{kota[a]:<{lebar_nama + 2}}{kota[b]:<{lebar_nama + 2}}{km:>8}{kumulatif:>11}   {'█' * panjang}")
+            print("  " + "─" * (4 + (lebar_nama + 2) * 2 + 8 + 11 + 3 + 30))
+
+            liter = total / konsumsi
+            biaya = liter * harga_bbm
+            waktu = total / kecepatan
+            a = rute[terpanjang]
+            b = rute[terpanjang + 1]
+            print(f"  Total jarak          : {total} km")
+            print(f"  Ruas terpanjang      : {kota[a]} - {kota[b]} ({jarak[a][b]} km)")
+            print(f"  Waktu mengemudi      : {str(round(waktu, 1)).replace('.', ',')} jam (kecepatan {kecepatan:g} km/jam)")
+            print(f"  Kebutuhan BBM        : {str(round(liter, 1)).replace('.', ',')} liter")
+            print(f"  Estimasi biaya BBM   : Rp {int(round(biaya)):,}".replace(",", "."))
+
+            rute_terakhir = []
+            teks_rute = ""
+            for i in range(len(rute)):
+                rute_terakhir.append(rute[i])
+                if i > 0:
+                    teks_rute += " → "
+                teks_rute += kota[rute[i]]
+            print()
+            print("  Rute disimpan untuk menu 9 (jadwal dan biaya).")
+            riwayat.append([len(riwayat) + 1, "Hitung rute", f"{teks_rute} = {total} km"])
+        else:
+            print("  Dibatalkan.")
+
+    elif pilih == 7:
+        print()
+        print("  CARI KOTA TERDEKAT DAN TERJAUH")
+        for i in range(n):
+            print(f"   {i + 1}. {kota[i]}")
+        asal = -1
+        while asal == -1:
+            teks = input("  Kota asal (nomor, 0 = batal): ").strip()
+            if teks == "0":
+                asal = -2
+            elif teks.isdecimal() and int(teks) >= 1 and int(teks) <= n:
+                asal = int(teks) - 1
+            else:
+                print(f"  ! Pilih nomor 1 sampai {n}.")
+
+        if asal >= 0:
+            urut = []
+            for j in range(n):
+                if j != asal:
+                    urut.append(j)
+            for i in range(len(urut) - 1):
+                terkecil = i
+                for j in range(i + 1, len(urut)):
+                    if jarak[asal][urut[j]] < jarak[asal][urut[terkecil]]:
+                        terkecil = j
+                sementara = urut[i]
+                urut[i] = urut[terkecil]
+                urut[terkecil] = sementara
+
+            terjauh_km = jarak[asal][urut[len(urut) - 1]]
+            jumlah = 0
+            print()
+            print(f"  Peringkat jarak dari {kota[asal]}")
+            print("  " + "─" * (lebar_nama + 52))
+            for r in range(len(urut)):
+                j = urut[r]
+                km = jarak[asal][j]
+                jumlah += km
+                panjang = 1
+                if terjauh_km > 0:
+                    panjang = int(km / terjauh_km * 30)
+                if panjang < 1:
+                    panjang = 1
+                label = ""
+                if r == 0:
+                    label = "  ◄ terdekat"
+                if r == len(urut) - 1:
+                    label = "  ◄ terjauh"
+                print(f"  {r + 1:>2}. {kota[j]:<{lebar_nama + 2}}{km:>6} km  {'█' * panjang}{label}")
+            print("  " + "─" * (lebar_nama + 52))
+            print(f"  Terdekat   : {kota[urut[0]]} ({jarak[asal][urut[0]]} km)")
+            print(f"  Terjauh    : {kota[urut[len(urut) - 1]]} ({terjauh_km} km)")
+            print(f"  Rata-rata  : {str(round(jumlah / len(urut), 1)).replace('.', ',')} km ke kota lain")
+            riwayat.append([len(riwayat) + 1, "Kota terdekat", f"dari {kota[asal]}: terdekat {kota[urut[0]]} ({jarak[asal][urut[0]]} km)"])
+        else:
+            print("  Dibatalkan.")
+
+    elif pilih == 8:
+        print()
+        print("  ESTIMASI BIAYA BAHAN BAKAR")
+        km = 0
+        if len(rute_terakhir) >= 2:
+            for i in range(len(rute_terakhir) - 1):
+                km += jarak[rute_terakhir[i]][rute_terakhir[i + 1]]
+            print(f"  Rute tersimpan berjarak {km} km. Tekan Enter untuk memakainya.")
+        selesai = False
+        while not selesai:
+            teks = input("  Jarak tempuh (km, 0 = batal): ").strip()
+            if teks == "" and km > 0:
+                selesai = True
+            elif teks == "0":
+                km = 0
+                selesai = True
+            elif teks.isdecimal() and int(teks) <= 100000:
+                km = int(teks)
+                selesai = True
+            else:
+                print("  ! Jarak harus bilangan bulat 1 sampai 100000.")
+
+        if km > 0:
+            print()
+            print(f"  {'Kendaraan':<20}{'km/liter':>9}{'Liter':>9}{'Biaya BBM':>16}{'per km':>10}")
+            print("  " + "─" * 64)
+            hemat = 0
+            for i in range(len(armada)):
+                liter = km / armada[i][1]
+                biaya = liter * harga_bbm
+                teks_biaya = f"Rp {int(round(biaya)):,}".replace(",", ".")
+                teks_per = f"Rp {int(round(biaya / km)):,}".replace(",", ".")
+                teks_liter = str(round(liter, 1)).replace(".", ",")
+                print(f"  {armada[i][0]:<20}{(f'{armada[i][1]:g}').replace('.', ','):>9}{teks_liter:>9}{teks_biaya:>16}{teks_per:>10}")
+                if armada[i][1] > armada[hemat][1]:
+                    hemat = i
+            print("  " + "─" * 64)
+            print(f"  Paling irit per perjalanan: {armada[hemat][0]} (belum memperhitungkan kapasitas muatan)")
+            riwayat.append([len(riwayat) + 1, "Estimasi BBM", f"{km} km"])
+        else:
+            print("  Dibatalkan.")
+
+    elif pilih == 9:
+        print()
+        print("  JADWAL DAN BIAYA PERJALANAN")
+        if len(rute_terakhir) < 2:
+            print("  Belum ada rute tersimpan. Jalankan menu 6 atau menu 10 terlebih dahulu.")
+        else:
+            teks_rute = ""
+            for i in range(len(rute_terakhir)):
+                if i > 0:
+                    teks_rute += " → "
+                teks_rute += kota[rute_terakhir[i]]
+            print(f"  Rute: {teks_rute}")
+            print(f"  Aturan: berangkat {int(JAM_MULAI):02d}:00, maksimal {batas_jam:g} jam mengemudi per hari,")
+            print(f"          istirahat {int(round(lama_ist * 60))} menit setiap {interval:g} jam mengemudi, kecepatan {kecepatan:g} km/jam.")
+
+            hari = 1
+            jam_hari = 0.0          
+            jam_sejak = 0.0         
+            jam_dinding = JAM_MULAI
+            jadwal = []             
+            total_km = 0
+            total_kemudi = 0.0
+            jml_istirahat = 0
+            for i in range(len(rute_terakhir) - 1):
+                a = rute_terakhir[i]
+                b = rute_terakhir[i + 1]
+                sisa_km = jarak[a][b] * 1.0
+                total_km += jarak[a][b]
+                bagian = 0
+                while sisa_km > EPS:
+                    sisa_hari = batas_jam - jam_hari
+                    sisa_ist = interval - jam_sejak
+                    if sisa_hari <= EPS:
+                        jadwal.append([hari, jam_dinding, jam_dinding, 2, "Bermalam", 0])
+                        hari += 1
+                        jam_hari = 0.0
+                        jam_sejak = 0.0
+                        jam_dinding = JAM_MULAI
+                    elif sisa_ist <= EPS:
+                        jadwal.append([hari, jam_dinding, jam_dinding + lama_ist, 1, "Istirahat", 0])
+                        jam_dinding += lama_ist
+                        jam_sejak = 0.0
+                        jml_istirahat += 1
+                    else:
+                        jam_butuh = sisa_km / kecepatan
+                        jam_bisa = sisa_hari
+                        if sisa_ist < jam_bisa:
+                            jam_bisa = sisa_ist
+                        tiba = jam_butuh <= jam_bisa
+                        if tiba:
+                            tempuh_jam = jam_butuh
+                        else:
+                            tempuh_jam = jam_bisa
+                        tempuh_km = tempuh_jam * kecepatan
+                        bagian += 1
+                        label = kota[a] + " → " + kota[b]
+                        if bagian > 1:
+                            label += " (lanjutan)"
+                        if tiba:
+                            label += " [tiba]"
+                        jadwal.append([hari, jam_dinding, jam_dinding + tempuh_jam, 0, label, tempuh_km])
+                        jam_dinding += tempuh_jam
+                        jam_hari += tempuh_jam
+                        jam_sejak += tempuh_jam
+                        total_kemudi += tempuh_jam
+                        sisa_km -= tempuh_km
+
+            lebar_label = lebar_nama * 2 + 25
+            for r in range(len(jadwal)):
+                if r == 0 or jadwal[r][0] != jadwal[r - 1][0]:
+                    print()
+                    print(f"  HARI {jadwal[r][0]}")
+                    print("  " + "─" * (lebar_label + 22))
+                waktu = ["", ""]
+                for k in range(2):
+                    menit = int(round(jadwal[r][1 + k] * 60))
+                    waktu[k] = f"{(menit // 60) % 24:02d}:{menit % 60:02d}"
+                if jadwal[r][3] == 0:
+                    print(f"  {waktu[0]} - {waktu[1]}   {jadwal[r][4]:<{lebar_label}}{int(round(jadwal[r][5])):>5} km")
+                elif jadwal[r][3] == 1:
+                    print(f"  {waktu[0]} - {waktu[1]}   Istirahat {int(round(lama_ist * 60))} menit")
+                else:
+                    print(f"  {waktu[0]}           Bermalam (batas jam mengemudi harian tercapai)")
+            print("  " + "─" * (lebar_label + 22))
+
+            liter = total_km / konsumsi
+            biaya_bbm = liter * harga_bbm
+            biaya_sopir = hari * tarif_sopir
+            biaya_total = biaya_bbm + biaya_sopir
+            menit_tiba = int(round(jam_dinding * 60))
+            print()
+            print(f"  Tiba di {kota[rute_terakhir[len(rute_terakhir) - 1]]}: hari ke-{hari} pukul {(menit_tiba // 60) % 24:02d}:{menit_tiba % 60:02d}")
+            print(f"  Total jarak        : {total_km} km")
+            print(f"  Waktu mengemudi    : {str(round(total_kemudi, 1)).replace('.', ',')} jam, {jml_istirahat} kali istirahat, {hari} hari kerja")
+            print(f"  Kebutuhan BBM      : {str(round(liter, 1)).replace('.', ',')} liter")
+            print(f"  Biaya BBM          : Rp {int(round(biaya_bbm)):,}".replace(",", "."))
+            print(f"  Biaya sopir        : Rp {int(round(biaya_sopir)):,}  ({hari} hari)".replace(",", "."))
+            print(f"  TOTAL BIAYA        : Rp {int(round(biaya_total)):,}".replace(",", "."))
+            print(f"  Biaya per km       : Rp {int(round(biaya_total / total_km)):,}".replace(",", "."))
+            teks_total = f"{int(round(biaya_total)):,}".replace(",", ".")
+            riwayat.append([len(riwayat) + 1, "Jadwal perjalanan", f"{total_km} km, {hari} hari, total Rp {teks_total}"])
+
